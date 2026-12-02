@@ -199,6 +199,7 @@ return [
         'filter'                   => 'фильтр',
         'finished_at'              => 'завершено в',
         'first_name'               => 'имя',
+        'full_name'                => 'полное имя',
         'gender'                   => 'пол',
         'grand_prize'              => 'главный приз',
         'group'                    => 'группа',

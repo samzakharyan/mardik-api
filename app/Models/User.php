@@ -3,17 +3,41 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Modules\Auth\Enums\UserType;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+/**
+ * @property int $id
+ * @property string $full_name
+ * @property string $email
+ * @property UserType $type
+ * @property Carbon|CarbonImmutable|null $created_at
+ */
+#[Table(self::TABLE)]
+#[Fillable([self::FULL_NAME, self::EMAIL, self::PASSWORD, self::TYPE])]
+#[Hidden([self::PASSWORD, 'remember_token'])]
 class User extends Authenticatable
 {
+    public const TABLE = 'users';
+
+    public const ID = 'id';
+
+    public const FULL_NAME = 'full_name';
+
+    public const EMAIL = 'email';
+
+    public const PASSWORD = 'password';
+
+    public const TYPE = 'type';
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
@@ -26,7 +50,8 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            self::PASSWORD => 'hashed',
+            self::TYPE => UserType::class,
         ];
     }
 }

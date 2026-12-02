@@ -199,6 +199,7 @@ return [
         'filter'                   => 'զտիչ',
         'finished_at'              => 'ավարտվել է',
         'first_name'               => 'անուն',
+        'full_name'                => 'անուն ազգանուն',
         'gender'                   => 'սեռ',
         'grand_prize'              => 'գլխավոր մրցանակ',
         'group'                    => 'խումբ',
