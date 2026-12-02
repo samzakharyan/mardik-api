@@ -5,6 +5,7 @@ return [
     'created' => 'Created successfully.',
     'registered' => 'Registration completed successfully.',
     'logged_in' => 'Logged in successfully.',
+    'logged_out' => 'Logged out successfully.',
     'invalid_credentials' => 'These credentials do not match our records.',
     'updated' => 'Updated successfully.',
     'deleted' => 'Deleted successfully.',

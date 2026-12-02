@@ -14,6 +14,7 @@ enum ResponseMessage: string
     case Created = 'created';
     case Registered = 'registered';
     case LoggedIn = 'logged_in';
+    case LoggedOut = 'logged_out';
     case InvalidCredentials = 'invalid_credentials';
     case Updated = 'updated';
     case Deleted = 'deleted';
