@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Auth\Providers;
 
 use App\Modules\Auth\Contracts\LoginServiceInterface;
+use App\Modules\Auth\Contracts\LogoutServiceInterface;
 use App\Modules\Auth\Contracts\RegistrationServiceInterface;
 use App\Modules\Auth\Contracts\UsernameGeneratorInterface;
 use App\Modules\Auth\DTOs\LoginSettings;
 use App\Modules\Auth\DTOs\UsernameSettings;
 use App\Modules\Auth\RateLimiting\LoginRateLimiter;
 use App\Modules\Auth\Services\LoginService;
+use App\Modules\Auth\Services\LogoutService;
 use App\Modules\Auth\Services\RegistrationService;
 use App\Modules\Auth\Services\UsernameGenerator;
 use Illuminate\Config\Repository as Config;
@@ -32,6 +34,7 @@ final class AuthServiceProvider extends ServiceProvider
     public array $singletons = [
         RegistrationServiceInterface::class => RegistrationService::class,
         LoginServiceInterface::class => LoginService::class,
+        LogoutServiceInterface::class => LogoutService::class,
         UsernameGeneratorInterface::class => UsernameGenerator::class,
     ];
 
