@@ -23,13 +23,19 @@ final readonly class LoginRateLimiter
 
     private const KEY_SEPARATOR = '|';
 
+    private const EMPTY_EMAIL = '';
+
     public function __construct(
         private LoginSettings $settings,
     ) {}
 
     public function __invoke(Request $request): Limit
     {
-        $key = Str::transliterate(Str::lower($request->string(User::EMAIL)->toString()))
+        // Strict: a non-string email (e.g. an array) becomes '' instead of throwing,
+        // so validation can reject it with a 422.
+        $email = $request->string(User::EMAIL, self::EMPTY_EMAIL, strict: true)->toString();
+
+        $key = Str::transliterate(Str::lower($email))
             .self::KEY_SEPARATOR
             .$request->ip();
 

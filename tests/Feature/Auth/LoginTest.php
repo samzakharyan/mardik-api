@@ -10,6 +10,9 @@ use App\Models\User;
 use App\Modules\Auth\DTOs\LoginSettings;
 use App\Modules\Auth\Http\Resources\AuthTokenResource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
@@ -19,6 +22,8 @@ final class LoginTest extends TestCase
     use RefreshDatabase;
 
     private const URI = '/api/auth/login';
+
+    private const PROTECTED_URI = '/api/test/protected';
 
     private const EMAIL = 'jane@example.com';
 
@@ -55,6 +60,29 @@ final class LoginTest extends TestCase
         $this->assertNotNull($token);
         $this->assertTrue($token->tokenable->is($this->user));
         $this->assertSame($this->app->make(LoginSettings::class)->tokenName, $token->name);
+    }
+
+    public function test_issued_token_authenticates_a_protected_request(): void
+    {
+        Route::middleware(['api', 'auth:sanctum'])
+            ->get(self::PROTECTED_URI, fn (Request $request): JsonResponse => response()->json([User::ID => $request->user()?->getAuthIdentifier()]));
+
+        $plainTextToken = $this->postJson(self::URI, $this->payload())->json('data.'.AuthTokenResource::ACCESS_TOKEN);
+        $this->assertIsString($plainTextToken);
+
+        $this->getJson(self::PROTECTED_URI)->assertStatus(Response::HTTP_UNAUTHORIZED);
+
+        $this->withToken($plainTextToken)
+            ->getJson(self::PROTECTED_URI)
+            ->assertStatus(Response::HTTP_OK)
+            ->assertJsonPath(User::ID, $this->user->id);
+    }
+
+    public function test_non_string_email_is_a_validation_error_not_a_server_error(): void
+    {
+        $this->postJson(self::URI, [User::EMAIL => [self::EMAIL], User::PASSWORD => self::PASSWORD])
+            ->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY)
+            ->assertJsonValidationErrors([User::EMAIL]);
     }
 
     public function test_each_login_issues_a_new_token(): void
