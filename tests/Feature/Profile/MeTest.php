@@ -23,7 +23,7 @@ final class MeTest extends TestCase
         $user = User::factory()->create();
         User::factory()->create();
 
-        $this->withToken($this->issueToken($user))
+        $response = $this->withToken($this->issueToken($user))
             ->getJson(self::URI, ['Accept-Language' => Locale::En->value])
             ->assertStatus(Response::HTTP_OK)
             ->assertJsonPath('success', true)
@@ -33,7 +33,14 @@ final class MeTest extends TestCase
             ->assertJsonPath('data.'.User::FULL_NAME, $user->full_name)
             ->assertJsonPath('data.'.User::EMAIL, $user->email)
             ->assertJsonPath('data.'.User::TYPE, $user->type->value)
+            ->assertJsonPath('data.'.User::CREATED_AT, $user->created_at?->toIso8601String())
             ->assertJsonMissingPath('data.'.User::PASSWORD);
+
+        // Exactly these fields, so a newly exposed (possibly sensitive) attribute fails the test.
+        $response->assertExactJsonStructure(
+            [User::ID, User::USERNAME, User::FULL_NAME, User::EMAIL, User::TYPE, User::CREATED_AT],
+            $response->json('data'),
+        );
     }
 
     public function test_guest_cannot_get_profile(): void
