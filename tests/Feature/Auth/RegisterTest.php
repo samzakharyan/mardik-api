@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Auth;
 
+use App\Core\Constants\ValidationLimit;
 use App\Core\Enums\Locale;
 use App\Core\Enums\ResponseMessage;
 use App\Models\User;
@@ -22,6 +23,10 @@ final class RegisterTest extends TestCase
 
     private const PASSWORD = 'Secret-pass-123';
 
+    private const PASSWORD_CONFIRMATION = 'password_confirmation';
+
+    private const EMAIL_DOMAIN = '@example.com';
+
     /**
      * @return array<string, array{UserType}>
      */
@@ -36,7 +41,7 @@ final class RegisterTest extends TestCase
     #[DataProvider('userTypes')]
     public function test_user_can_register_as_each_type(UserType $type): void
     {
-        $response = $this->postJson(self::URI, $this->payload(['type' => $type->value]), ['Accept-Language' => Locale::En->value]);
+        $response = $this->postJson(self::URI, $this->payload([User::TYPE => $type->value]), ['Accept-Language' => Locale::En->value]);
 
         $response->assertStatus(Response::HTTP_CREATED)
             ->assertJsonPath('success', true)
@@ -53,9 +58,9 @@ final class RegisterTest extends TestCase
 
     public function test_password_must_be_confirmed(): void
     {
-        $this->postJson(self::URI, $this->payload(['password_confirmation' => 'different-123']))
+        $this->postJson(self::URI, $this->payload([self::PASSWORD_CONFIRMATION => 'different-123']))
             ->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY)
-            ->assertJsonValidationErrors(['password']);
+            ->assertJsonValidationErrors([User::PASSWORD]);
     }
 
     public function test_email_must_be_unique(): void
@@ -64,21 +69,60 @@ final class RegisterTest extends TestCase
 
         $this->postJson(self::URI, $this->payload())
             ->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY)
-            ->assertJsonValidationErrors(['email']);
+            ->assertJsonValidationErrors([User::EMAIL]);
     }
 
     public function test_type_must_be_a_known_user_type(): void
     {
-        $this->postJson(self::URI, $this->payload(['type' => 'admin']))
+        $this->postJson(self::URI, $this->payload([User::TYPE => 'admin']))
             ->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY)
-            ->assertJsonValidationErrors(['type']);
+            ->assertJsonValidationErrors([User::TYPE]);
     }
 
     public function test_all_fields_are_required(): void
     {
         $this->postJson(self::URI, [])
             ->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY)
-            ->assertJsonValidationErrors(['full_name', 'email', 'password', 'type']);
+            ->assertJsonValidationErrors([User::FULL_NAME, User::EMAIL, User::PASSWORD, User::TYPE]);
+    }
+
+    public function test_password_confirmation_is_required(): void
+    {
+        $payload = $this->payload();
+        unset($payload[self::PASSWORD_CONFIRMATION]);
+
+        $this->postJson(self::URI, $payload)
+            ->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY)
+            ->assertJsonValidationErrors([User::PASSWORD]);
+    }
+
+    public function test_whitespace_only_full_name_is_rejected(): void
+    {
+        $this->postJson(self::URI, $this->payload([User::FULL_NAME => '   ']))
+            ->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY)
+            ->assertJsonValidationErrors([User::FULL_NAME]);
+    }
+
+    public function test_full_name_at_max_length_is_accepted(): void
+    {
+        $this->postJson(self::URI, $this->payload([User::FULL_NAME => str_repeat('a', ValidationLimit::STRING_MAX_LENGTH)]))
+            ->assertStatus(Response::HTTP_CREATED);
+    }
+
+    public function test_full_name_over_max_length_is_rejected(): void
+    {
+        $this->postJson(self::URI, $this->payload([User::FULL_NAME => str_repeat('a', ValidationLimit::STRING_MAX_LENGTH + 1)]))
+            ->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY)
+            ->assertJsonValidationErrors([User::FULL_NAME]);
+    }
+
+    public function test_email_over_max_length_is_rejected(): void
+    {
+        $localPart = str_repeat('a', ValidationLimit::STRING_MAX_LENGTH + 1 - strlen(self::EMAIL_DOMAIN));
+
+        $this->postJson(self::URI, $this->payload([User::EMAIL => $localPart.self::EMAIL_DOMAIN]))
+            ->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY)
+            ->assertJsonValidationErrors([User::EMAIL]);
     }
 
     /**
@@ -88,11 +132,11 @@ final class RegisterTest extends TestCase
     private function payload(array $overrides = []): array
     {
         return array_merge([
-            'full_name' => 'Jane Doe',
-            'email' => 'jane@example.com',
-            'password' => self::PASSWORD,
-            'password_confirmation' => self::PASSWORD,
-            'type' => UserType::Supporter->value,
+            User::FULL_NAME => 'Jane Doe',
+            User::EMAIL => 'jane@example.com',
+            User::PASSWORD => self::PASSWORD,
+            self::PASSWORD_CONFIRMATION => self::PASSWORD,
+            User::TYPE => UserType::Supporter->value,
         ], $overrides);
     }
 }
