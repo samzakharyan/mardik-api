@@ -199,6 +199,7 @@ return [
         'filter'                   => 'filter',
         'finished_at'              => 'finished at',
         'first_name'               => 'first name',
+        'full_name'                => 'full name',
         'gender'                   => 'gender',
         'grand_prize'              => 'grand prize',
         'group'                    => 'group',

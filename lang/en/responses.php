@@ -3,6 +3,7 @@
 return [
     'success' => 'Request completed successfully.',
     'created' => 'Created successfully.',
+    'registered' => 'Registration completed successfully.',
     'updated' => 'Updated successfully.',
     'deleted' => 'Deleted successfully.',
     'not_found' => 'Resource not found.',
