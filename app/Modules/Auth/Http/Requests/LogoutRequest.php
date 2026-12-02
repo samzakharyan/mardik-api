@@ -10,8 +10,8 @@ use Illuminate\Foundation\Http\FormRequest;
 final class LogoutRequest extends FormRequest
 {
     /**
-     * Logout takes no body; the route's auth:sanctum middleware has already
-     * verified the bearer token.
+     * Logout takes no body: it acts on the user and token resolved by the
+     * route's auth:sanctum middleware.
      *
      * @return array<string, list<string>>
      */
@@ -23,7 +23,7 @@ final class LogoutRequest extends FormRequest
     public function toDto(): LogoutData
     {
         return new LogoutData(
-            accessToken: (string) $this->bearerToken(),
+            user: $this->user(),
         );
     }
 }

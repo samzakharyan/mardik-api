@@ -84,13 +84,20 @@ final class LogoutTest extends TestCase
 
     public function test_invalid_token_cannot_log_out(): void
     {
-        $this->issueToken();
+        $token = $this->issueToken();
 
         $this->withToken('invalid-token')
             ->postJson(self::URI)
             ->assertStatus(Response::HTTP_UNAUTHORIZED);
 
         $this->assertSame(1, $this->user->tokens()->count());
+        $this->assertNotNull(PersonalAccessToken::findToken($token));
+
+        $this->forgetAuthenticatedUser();
+
+        $this->withToken($token)
+            ->getJson(self::PROTECTED_URI)
+            ->assertStatus(Response::HTTP_OK);
     }
 
     private function issueToken(): string
