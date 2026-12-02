@@ -16,19 +16,22 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property string $username
  * @property string $full_name
  * @property string $email
  * @property UserType $type
  * @property Carbon|CarbonImmutable|null $created_at
  */
 #[Table(self::TABLE)]
-#[Fillable([self::FULL_NAME, self::EMAIL, self::PASSWORD, self::TYPE])]
+#[Fillable([self::USERNAME, self::FULL_NAME, self::EMAIL, self::PASSWORD, self::TYPE])]
 #[Hidden([self::PASSWORD, 'remember_token'])]
 class User extends Authenticatable
 {
     public const TABLE = 'users';
 
     public const ID = 'id';
+
+    public const USERNAME = 'username';
 
     public const FULL_NAME = 'full_name';
 

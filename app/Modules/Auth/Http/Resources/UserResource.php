@@ -20,6 +20,7 @@ final class UserResource extends JsonResource
     {
         return [
             User::ID => $this->id,
+            User::USERNAME => $this->username,
             User::FULL_NAME => $this->full_name,
             User::EMAIL => $this->email,
             User::TYPE => $this->type->value,

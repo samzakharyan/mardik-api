@@ -23,6 +23,7 @@ enum ResponseMessage: string
     case TooManyRequests = 'too_many_requests';
     case RequestFailed = 'request_failed';
     case ServerError = 'server_error';
+    case UsernameGenerationFailed = 'username_generation_failed';
 
     public static function fromStatus(int $status): self
     {
