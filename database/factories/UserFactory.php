@@ -26,6 +26,7 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
+            User::USERNAME => fake()->unique()->regexify('[a-z]{8}_[a-z0-9]{6}'),
             User::FULL_NAME => fake()->name(),
             User::TYPE => fake()->randomElement(UserType::cases()),
             'email' => fake()->unique()->safeEmail(),

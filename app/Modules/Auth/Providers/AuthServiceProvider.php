@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Auth\Providers;
 
 use App\Modules\Auth\Contracts\RegistrationServiceInterface;
+use App\Modules\Auth\Contracts\UsernameGeneratorInterface;
+use App\Modules\Auth\DTOs\UsernameSettings;
 use App\Modules\Auth\Services\RegistrationService;
+use App\Modules\Auth\Services\UsernameGenerator;
+use Illuminate\Config\Repository as Config;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,7 +26,16 @@ final class AuthServiceProvider extends ServiceProvider
      */
     public array $singletons = [
         RegistrationServiceInterface::class => RegistrationService::class,
+        UsernameGeneratorInterface::class => UsernameGenerator::class,
     ];
+
+    public function register(): void
+    {
+        $this->app->singleton(
+            UsernameSettings::class,
+            fn (): UsernameSettings => UsernameSettings::fromConfig($this->app->make(Config::class)),
+        );
+    }
 
     public function boot(): void
     {

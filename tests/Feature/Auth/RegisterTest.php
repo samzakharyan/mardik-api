@@ -8,6 +8,7 @@ use App\Core\Constants\ValidationLimit;
 use App\Core\Enums\Locale;
 use App\Core\Enums\ResponseMessage;
 use App\Models\User;
+use App\Modules\Auth\Contracts\UsernameGeneratorInterface;
 use App\Modules\Auth\Enums\UserType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -46,6 +47,7 @@ final class RegisterTest extends TestCase
         $response->assertStatus(Response::HTTP_CREATED)
             ->assertJsonPath('success', true)
             ->assertJsonPath('message', trans(ResponseMessage::Registered->translationKey(), [], Locale::En->value))
+            ->assertJsonPath('data.username', fn (string $username): bool => str_starts_with($username, 'jane_doe_'))
             ->assertJsonPath('data.full_name', 'Jane Doe')
             ->assertJsonPath('data.email', 'jane@example.com')
             ->assertJsonPath('data.type', $type->value)
@@ -54,6 +56,37 @@ final class RegisterTest extends TestCase
         $user = User::query()->where(User::EMAIL, 'jane@example.com')->firstOrFail();
         $this->assertSame($type, $user->type);
         $this->assertTrue(Hash::check(self::PASSWORD, $user->password));
+    }
+
+    public function test_username_is_generated_and_unique_for_identical_names(): void
+    {
+        $first = $this->postJson(self::URI, $this->payload())->assertStatus(Response::HTTP_CREATED);
+        $second = $this->postJson(self::URI, $this->payload([User::EMAIL => 'jane2@example.com']))->assertStatus(Response::HTTP_CREATED);
+
+        $this->assertNotSame($first->json('data.username'), $second->json('data.username'));
+        $this->assertDatabaseHas(User::TABLE, [User::EMAIL => 'jane@example.com', User::USERNAME => $first->json('data.username')]);
+    }
+
+    public function test_registration_retries_when_username_is_taken_concurrently(): void
+    {
+        User::factory()->create([User::USERNAME => 'jane_doe_taken1']);
+
+        $this->mock(UsernameGeneratorInterface::class)
+            ->shouldReceive('generate')
+            ->twice()
+            ->andReturn('jane_doe_taken1', 'jane_doe_free01');
+
+        $this->postJson(self::URI, $this->payload())
+            ->assertStatus(Response::HTTP_CREATED)
+            ->assertJsonPath('data.username', 'jane_doe_free01');
+    }
+
+    public function test_username_field_in_request_is_ignored(): void
+    {
+        $this->postJson(self::URI, $this->payload([User::USERNAME => 'hijack']))
+            ->assertStatus(Response::HTTP_CREATED);
+
+        $this->assertDatabaseMissing(User::TABLE, [User::USERNAME => 'hijack']);
     }
 
     public function test_password_must_be_confirmed(): void

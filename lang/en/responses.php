@@ -14,4 +14,5 @@ return [
     'too_many_requests' => 'Too many requests. Please try again later.',
     'request_failed' => 'The request could not be processed.',
     'server_error' => 'Server error. Please try again later.',
+    'username_generation_failed' => 'Could not generate a unique username after :attempts attempts.',
 ];
