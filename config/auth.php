@@ -114,4 +114,21 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | API Login
+    |--------------------------------------------------------------------------
+    |
+    | Login issues a Sanctum personal access token with this name. Attempts
+    | are rate limited per email + IP: at most "max_attempts" requests every
+    | "decay_seconds". Out-of-range values are clamped (see LoginSettings).
+    |
+    */
+
+    'login' => [
+        'token_name' => env('AUTH_LOGIN_TOKEN_NAME', 'api'),
+        'max_attempts' => (int) env('AUTH_LOGIN_MAX_ATTEMPTS', 5),
+        'decay_seconds' => (int) env('AUTH_LOGIN_DECAY_SECONDS', 60),
+    ],
+
 ];

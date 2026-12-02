@@ -35,6 +35,15 @@ final readonly class ApiExceptionRenderer
         return $request->is(self::API_PATH_PATTERN) || $request->expectsJson();
     }
 
+    public function renderApi(ApiException $exception, Request $request): ?JsonResponse
+    {
+        if (! $this->shouldRender($request)) {
+            return null;
+        }
+
+        return $this->response->error($exception->responseMessage(), $exception->status());
+    }
+
     public function renderValidation(ValidationException $exception, Request $request): ?JsonResponse
     {
         if (! $this->shouldRender($request)) {

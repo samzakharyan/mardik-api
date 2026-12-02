@@ -4,6 +4,8 @@ return [
     'success' => 'Request completed successfully.',
     'created' => 'Created successfully.',
     'registered' => 'Registration completed successfully.',
+    'logged_in' => 'Logged in successfully.',
+    'invalid_credentials' => 'These credentials do not match our records.',
     'updated' => 'Updated successfully.',
     'deleted' => 'Deleted successfully.',
     'not_found' => 'Resource not found.',

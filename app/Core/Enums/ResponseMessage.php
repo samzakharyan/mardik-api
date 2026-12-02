@@ -13,6 +13,8 @@ enum ResponseMessage: string
     case Success = 'success';
     case Created = 'created';
     case Registered = 'registered';
+    case LoggedIn = 'logged_in';
+    case InvalidCredentials = 'invalid_credentials';
     case Updated = 'updated';
     case Deleted = 'deleted';
     case NotFound = 'not_found';
