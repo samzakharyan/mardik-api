@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Auth\Providers;
 
+use App\Modules\Auth\Contracts\LoginServiceInterface;
 use App\Modules\Auth\Contracts\RegistrationServiceInterface;
 use App\Modules\Auth\Contracts\UsernameGeneratorInterface;
+use App\Modules\Auth\DTOs\LoginSettings;
 use App\Modules\Auth\DTOs\UsernameSettings;
+use App\Modules\Auth\RateLimiting\LoginRateLimiter;
+use App\Modules\Auth\Services\LoginService;
 use App\Modules\Auth\Services\RegistrationService;
 use App\Modules\Auth\Services\UsernameGenerator;
 use Illuminate\Config\Repository as Config;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,6 +31,7 @@ final class AuthServiceProvider extends ServiceProvider
      */
     public array $singletons = [
         RegistrationServiceInterface::class => RegistrationService::class,
+        LoginServiceInterface::class => LoginService::class,
         UsernameGeneratorInterface::class => UsernameGenerator::class,
     ];
 
@@ -35,10 +41,17 @@ final class AuthServiceProvider extends ServiceProvider
             UsernameSettings::class,
             fn (): UsernameSettings => UsernameSettings::fromConfig($this->app->make(Config::class)),
         );
+
+        $this->app->singleton(
+            LoginSettings::class,
+            fn (): LoginSettings => LoginSettings::fromConfig($this->app->make(Config::class)),
+        );
     }
 
     public function boot(): void
     {
+        RateLimiter::for(LoginRateLimiter::NAME, $this->app->make(LoginRateLimiter::class)(...));
+
         if ($this->app->routesAreCached()) {
             return;
         }

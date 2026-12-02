@@ -25,6 +25,12 @@ final class ApiExceptionRegistrar
             fn (Request $request): bool => $this->renderer()->shouldRender($request),
         );
 
+        $exceptions->dontReport(ApiException::class);
+
+        $exceptions->render(
+            fn (ApiException $e, Request $request): ?JsonResponse => $this->renderer()->renderApi($e, $request),
+        );
+
         $exceptions->render(
             fn (ValidationException $e, Request $request): ?JsonResponse => $this->renderer()->renderValidation($e, $request),
         );
