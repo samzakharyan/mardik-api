@@ -67,6 +67,10 @@ final class RegisterTest extends TestCase
         $this->assertDatabaseHas(User::TABLE, [User::EMAIL => 'jane@example.com', User::USERNAME => $first->json('data.username')]);
     }
 
+    /**
+     * The mocked generator skips its own availability check, so the first insert
+     * hits the unique index and throws UniqueConstraintViolationException.
+     */
     public function test_registration_retries_when_username_is_taken_concurrently(): void
     {
         User::factory()->create([User::USERNAME => 'jane_doe_taken1']);
@@ -79,6 +83,25 @@ final class RegisterTest extends TestCase
         $this->postJson(self::URI, $this->payload())
             ->assertStatus(Response::HTTP_CREATED)
             ->assertJsonPath('data.username', 'jane_doe_free01');
+
+        $this->assertDatabaseCount(User::TABLE, 2);
+        $this->assertDatabaseHas(User::TABLE, [User::EMAIL => 'jane@example.com', User::USERNAME => 'jane_doe_free01']);
+    }
+
+    public function test_registration_gives_up_after_max_attempts(): void
+    {
+        config(['username.max_attempts' => 2]);
+        User::factory()->create([User::USERNAME => 'jane_doe_taken1']);
+
+        $this->mock(UsernameGeneratorInterface::class)
+            ->shouldReceive('generate')
+            ->twice()
+            ->andReturn('jane_doe_taken1');
+
+        $this->postJson(self::URI, $this->payload())
+            ->assertStatus(Response::HTTP_INTERNAL_SERVER_ERROR);
+
+        $this->assertDatabaseMissing(User::TABLE, [User::EMAIL => 'jane@example.com']);
     }
 
     public function test_username_field_in_request_is_ignored(): void

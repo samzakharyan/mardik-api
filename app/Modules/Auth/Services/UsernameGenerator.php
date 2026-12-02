@@ -25,10 +25,10 @@ final readonly class UsernameGenerator implements UsernameGeneratorInterface
 
     public function generate(string $fullName): string
     {
-        $base = $this->base($fullName);
+        $prefix = $this->prefix($fullName);
 
         for ($attempt = 1; $attempt <= $this->settings->maxAttempts; $attempt++) {
-            $candidate = $base.$this->settings->separator.Str::lower(Str::random($this->settings->suffixLength));
+            $candidate = $prefix.Str::lower(Str::random($this->settings->suffixLength));
 
             if (! $this->isTaken($candidate)) {
                 return $candidate;
@@ -39,17 +39,36 @@ final readonly class UsernameGenerator implements UsernameGeneratorInterface
     }
 
     /**
-     * Transliterated, lower-case slug of the full name, shortened so the whole
-     * username fits the column.
+     * "<base><separator>", sized so that prefix + suffix fits the column.
+     * The base is the full name, or the configured fallback when the name has
+     * no usable characters. Empty when nothing fits next to the suffix.
      */
-    private function base(string $fullName): string
+    private function prefix(string $fullName): string
     {
         $separator = $this->settings->separator;
-        $maxLength = ValidationLimit::USERNAME_MAX_LENGTH - Str::length($separator) - $this->settings->suffixLength;
+        $maxBaseLength = ValidationLimit::USERNAME_MAX_LENGTH - $this->settings->suffixLength - Str::length($separator);
 
-        $base = rtrim(Str::substr(Str::slug($fullName, $separator), 0, $maxLength), $separator);
+        if ($maxBaseLength <= 0) {
+            return '';
+        }
 
-        return $base !== '' ? $base : $this->settings->fallbackBase;
+        $base = $this->normalize($fullName, $maxBaseLength);
+
+        if ($base === '') {
+            $base = $this->normalize($this->settings->fallbackBase, $maxBaseLength);
+        }
+
+        return $base === '' ? '' : $base.$separator;
+    }
+
+    /**
+     * Transliterated, lower-case slug, cut to the given length.
+     */
+    private function normalize(string $value, int $maxLength): string
+    {
+        $separator = $this->settings->separator;
+
+        return rtrim(Str::substr(Str::slug($value, $separator), 0, $maxLength), $separator);
     }
 
     private function isTaken(string $username): bool

@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace App\Modules\Auth\DTOs;
 
+use App\Core\Constants\ValidationLimit;
 use Illuminate\Config\Repository as Config;
 
 /**
- * Typed view of config/username.php.
+ * Typed view of config/username.php, with out-of-range values clamped.
  */
 final readonly class UsernameSettings
 {
+    /** Shorter suffixes give too few combinations per name. */
+    public const MIN_SUFFIX_LENGTH = 4;
+
+    public const MIN_ATTEMPTS = 1;
+
     private const CONFIG_SEPARATOR = 'username.separator';
 
     private const CONFIG_FALLBACK_BASE = 'username.fallback_base';
@@ -31,8 +37,11 @@ final readonly class UsernameSettings
         return new self(
             separator: $config->string(self::CONFIG_SEPARATOR),
             fallbackBase: $config->string(self::CONFIG_FALLBACK_BASE),
-            suffixLength: $config->integer(self::CONFIG_SUFFIX_LENGTH),
-            maxAttempts: max(1, $config->integer(self::CONFIG_MAX_ATTEMPTS)),
+            suffixLength: min(
+                max(self::MIN_SUFFIX_LENGTH, $config->integer(self::CONFIG_SUFFIX_LENGTH)),
+                ValidationLimit::USERNAME_MAX_LENGTH,
+            ),
+            maxAttempts: max(self::MIN_ATTEMPTS, $config->integer(self::CONFIG_MAX_ATTEMPTS)),
         );
     }
 }
