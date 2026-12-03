@@ -21,6 +21,7 @@ use Laravel\Sanctum\PersonalAccessToken;
  * @property string $username
  * @property string $full_name
  * @property string $email
+ * @property Carbon|CarbonImmutable|null $email_verified_at
  * @property string $password
  * @property UserType $type
  * @property Carbon|CarbonImmutable|null $created_at
@@ -40,6 +41,8 @@ class User extends Authenticatable
 
     public const EMAIL = 'email';
 
+    public const EMAIL_VERIFIED_AT = 'email_verified_at';
+
     public const PASSWORD = 'password';
 
     public const TYPE = 'type';
@@ -58,7 +61,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
+            self::EMAIL_VERIFIED_AT => 'datetime',
             self::PASSWORD => 'hashed',
             self::TYPE => UserType::class,
         ];
