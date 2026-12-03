@@ -44,7 +44,7 @@ final class UpdateProfileRequest extends FormRequest
                 Rule::unique(User::class, User::EMAIL)->ignore($this->user()),
             ],
             self::CURRENT_PASSWORD => [
-                'required_with:'.User::EMAIL,
+                Rule::requiredIf(fn (): bool => $this->changesEmail()),
                 'string',
                 'current_password:'.AuthGuard::API,
             ],
@@ -64,7 +64,24 @@ final class UpdateProfileRequest extends FormRequest
     }
 
     /**
+     * True when an email is sent and differs from the current one. Resending
+     * the same email changes nothing, so it needs no password.
+     *
+     * Compared strictly, like the model's dirty check: a value that is not a
+     * string counts as a change, and the email rules then reject it.
+     */
+    private function changesEmail(): bool
+    {
+        return $this->has(User::EMAIL)
+            && $this->input(User::EMAIL) !== $this->user()?->email;
+    }
+
+    /**
      * The validated value of an optional field, or null when it was not sent.
+     *
+     * Use it only for fields whose rules include "string": the validated value
+     * is then a string, and string() returns it unchanged. For other values,
+     * string() would cast them, so the result would not be the input.
      */
     private function optionalString(ValidatedInput $validated, string $key): ?string
     {

@@ -79,14 +79,12 @@ final class UpdateProfileTest extends TestCase
         $this->assertNull($user->email_verified_at);
     }
 
-    public function test_resending_the_same_email_keeps_it_verified(): void
+    public function test_resending_the_same_email_needs_no_password_and_keeps_it_verified(): void
     {
         $user = User::factory()->create();
 
-        $this->patchAs($user, [
-            User::EMAIL => $user->email,
-            UpdateProfileRequest::CURRENT_PASSWORD => self::FACTORY_PASSWORD,
-        ])->assertStatus(Response::HTTP_OK);
+        $this->patchAs($user, [User::EMAIL => $user->email])
+            ->assertStatus(Response::HTTP_OK);
 
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
